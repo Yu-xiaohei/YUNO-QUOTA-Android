@@ -1,0 +1,40 @@
+{
+  "format": "yuno-quota-v1",
+  "sources": [
+    {
+      "source": {
+        "id": "sample-1", "group": "sample-1", "keyName": "", "name": "示例中转站", "account": "个人",
+        "base": "https://gateway.example.invalid", "adapter": "SUB2", "path": "", "field": "",
+        "unit": "USD", "divisor": 1, "preferred": "余额:USD", "limits": {}, "pinned": false,
+        "metrics": [
+          {"name": "余额", "unit": "USD", "value": 13.85, "monitorable": true},
+          {"name": "今日用量", "unit": "Token", "value": 40680, "monitorable": false},
+          {"name": "累计请求", "unit": "次", "value": 2692, "monitorable": false}
+        ],
+        "selected": 0, "updated": 1797958800000
+      },
+      "history": [
+        ["余额", "USD", 0, 1797937200000, 1797937200000, 1797937200000, 21.4, 21.4, 21.4, 21.4, 1],
+        ["余额", "USD", 0, 1797940800000, 1797940800000, 1797940800000, 20.1, 20.1, 20.1, 20.1, 1],
+        ["余额", "USD", 0, 1797944400000, 1797944400000, 1797944400000, 19.2, 19.2, 19.2, 19.2, 1],
+        ["余额", "USD", 0, 1797948000000, 1797948000000, 1797948000000, 16.9, 16.9, 16.9, 16.9, 1],
+        ["余额", "USD", 0, 1797951600000, 1797951600000, 1797951600000, 16.7, 16.7, 16.7, 16.7, 1],
+        ["余额", "USD", 0, 1797955200000, 1797955200000, 1797955200000, 15.3, 15.3, 15.3, 15.3, 1],
+        ["余额", "USD", 0, 1797958800000, 1797958800000, 1797958800000, 13.85, 13.85, 13.85, 13.85, 1]
+      ]
+    },
+    {
+      "source": {
+        "id": "sample-2", "group": "sample-2", "keyName": "", "name": "示例订阅", "account": "",
+        "base": "https://plan.example.invalid", "adapter": "SUB2", "path": "", "field": "",
+        "unit": "USD", "divisor": 1, "preferred": "5H:%", "limits": {}, "pinned": false,
+        "metrics": [
+          {"name": "5H", "unit": "%", "value": 42, "total": 100, "resetAt": 1797976800000, "monitorable": true},
+          {"name": "7D", "unit": "%", "value": 16, "total": 100, "monitorable": true}
+        ],
+        "selected": 0, "updated": 1797958800000
+      },
+      "history": []
+    }
+  ]
+}

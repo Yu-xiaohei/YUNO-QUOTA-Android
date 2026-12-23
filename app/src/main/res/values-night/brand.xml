@@ -1,0 +1,8 @@
+<resources>
+    <color name="logo_paper">#292A2C</color>
+    <color name="logo_ink">#FAF7EF</color>
+    <style name="AppTheme" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/logo_paper</item>
+        <item name="android:colorAccent">#76ACFF</item>
+    </style>
+</resources>

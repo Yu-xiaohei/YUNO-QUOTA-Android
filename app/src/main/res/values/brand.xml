@@ -1,0 +1,11 @@
+<resources>
+    <color name="logo_paper">#FAF7EF</color>
+    <color name="logo_ink">#292A2C</color>
+    <color name="logo_token">#FFA502</color>
+    <style name="AppTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowBackground">@color/logo_paper</item>
+        <item name="android:colorAccent">#1266DB</item>
+    </style>
+</resources>

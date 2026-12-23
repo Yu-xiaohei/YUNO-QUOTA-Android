@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-labelledby="title">
+  <title id="title">API Token 额度</title>
+  <rect width="1024" height="1024" rx="224" fill="#FAF7EF"/>
+  <g fill="#292A2C">
+    <rect x="160" y="248" width="512" height="144" rx="36"/>
+    <rect id="token" x="720" y="248" width="144" height="144" rx="36" fill="#FFA502"/>
+    <rect x="256" y="440" width="512" height="144" rx="36"/>
+    <rect x="352" y="632" width="320" height="144" rx="36"/>
+  </g>
+</svg>

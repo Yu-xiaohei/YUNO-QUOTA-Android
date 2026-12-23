@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_surface"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:paddingHorizontal="8dp">
+    <TextView
+        android:id="@+id/widget_refresh"
+        style="@style/WidgetTool"
+        android:drawableTop="@drawable/widget_ic_refresh"
+        android:text="@string/widget_refresh" />
+    <TextView
+        android:id="@+id/widget_switch"
+        style="@style/WidgetTool"
+        android:contentDescription="@string/widget_switch_description"
+        android:drawableTop="@drawable/widget_ic_swap_horiz"
+        android:text="@string/widget_switch" />
+    <TextView
+        android:id="@+id/widget_monitor"
+        style="@style/WidgetTool"
+        android:drawableTop="@drawable/widget_ic_visibility"
+        android:text="@string/widget_start" />
+    <TextView
+        android:id="@+id/widget_island"
+        style="@style/WidgetTool"
+        android:drawableTop="@drawable/widget_ic_notifications"
+        android:text="@string/widget_show" />
+</LinearLayout>

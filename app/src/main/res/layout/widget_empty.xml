@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_choose"
+    style="@style/WidgetText"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_surface"
+    android:foreground="?android:attr/selectableItemBackground"
+    android:gravity="center"
+    android:maxLines="2"
+    android:padding="16dp"
+    android:text="@string/widget_choose_single"
+    android:textColor="@color/widget_accent" />

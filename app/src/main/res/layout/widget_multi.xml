@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_surface"
+    android:orientation="vertical"
+    android:paddingBottom="10dp">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:orientation="horizontal">
+        <TextView
+            style="@style/WidgetTitle"
+            android:text="@string/widget_multi_title" />
+        <ImageButton
+            android:id="@+id/widget_edit"
+            android:contentDescription="@string/widget_edit"
+            style="@style/WidgetEdit" />
+    </LinearLayout>
+    <LinearLayout
+        android:id="@+id/widget_rows"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:paddingHorizontal="8dp">
+        <!-- Launcher preview only. The provider replaces these rows before publishing. -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+            <include layout="@layout/widget_multi_entry" />
+            <include layout="@layout/widget_multi_entry" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

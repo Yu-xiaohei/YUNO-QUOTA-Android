@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_surface">#F523252A</color>
+    <color name="widget_tint">#F21B3044</color>
+    <color name="widget_rim">#32FFFFFF</color>
+    <color name="widget_text">#F8F9FC</color>
+    <color name="widget_muted">#B7BBC4</color>
+    <color name="widget_accent">#80B5FF</color>
+    <color name="widget_track">#319BB8DC</color>
+    <color name="widget_end">#54D1CA</color>
+    <color name="widget_warn">#FFAF88</color>
+    <color name="widget_on">#386EA5FF</color>
+
+    <style name="WidgetPickerTheme" parent="@android:style/Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:colorAccent">@color/widget_accent</item>
+    </style>
+</resources>
