@@ -10,14 +10,19 @@ android {
         applicationId = "io.yuno.quota"
         minSdk = 28
         targetSdk = 36
-        versionCode = 5
-        versionName = "1.0.0"
+        versionCode = 6
+        versionName = "1.0.1"
         testInstrumentationRunner = "io.yuno.quota.QuotaDeviceTests"
     }
     buildFeatures {
         compose = true
         buildConfig = true
     }
+    packaging.jniLibs {
+        useLegacyPackaging = true
+        keepDebugSymbols.add("**/libyuno_*.so")
+    }
+    sourceSets.getByName("main").jniLibs.srcDir(layout.buildDirectory.dir("generated/codex").get().asFile)
     buildTypes {
         create("preview") {
             isDebuggable = false
@@ -30,6 +35,24 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 }
+
+// Never download executable code at run time. The APK contains one verified Android build.
+val runtimeAbi = providers.gradleProperty("codexAbi").orElse("arm64-v8a")
+val unpackCodex = tasks.register<Exec>("unpackCodex") {
+    val script = rootProject.file("tools/Prepare-Codex.ps1")
+    val destination = layout.buildDirectory.dir("runtime/${runtimeAbi.get()}").get().asFile
+    inputs.file(script)
+    inputs.property("abi", runtimeAbi)
+    outputs.dir(destination)
+    commandLine("pwsh", "-NoProfile", "-File", script.absolutePath,
+        "-Abi", runtimeAbi.get(), "-Destination", destination.absolutePath)
+    if (gradle.startParameter.isOffline) args("-Offline")
+}
+val prepareCodex = tasks.register<Sync>("prepareCodex") {
+    from(unpackCodex) { into(runtimeAbi.get()) }
+    into(layout.buildDirectory.dir("generated/codex"))
+}
+tasks.named("preBuild") { dependsOn(prepareCodex) }
 
 dependencies {
     implementation("top.yukonga.miuix.kmp:miuix-ui:0.9.5-rc06")

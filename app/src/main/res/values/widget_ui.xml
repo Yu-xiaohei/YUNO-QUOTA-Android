@@ -19,6 +19,7 @@
     <string name="widget_error">更新失败</string>
     <string name="widget_reset">%1$s 重置</string>
     <string name="widget_updated">%1$s 更新</string>
+    <string name="widget_manual">%1$s 手动记录</string>
     <string name="widget_refresh">刷新</string>
     <string name="widget_switch">切换</string>
     <string name="widget_switch_description">切换主监看服务商</string>

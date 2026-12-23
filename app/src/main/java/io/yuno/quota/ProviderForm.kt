@@ -62,6 +62,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
+import androidx.lifecycle.ViewModelProvider
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
@@ -75,7 +76,7 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
 internal fun ProviderForm(
-    adapter: Adapter, existing: Source?, addKey: Boolean,
+    activity: MainActivity, adapter: Adapter, existing: Source?, addKey: Boolean,
     template: Adapter, selectTemplate: (Adapter) -> Unit, done: (Source) -> Unit
 ) = key(adapter, existing?.id, addKey) {
     val view = LocalView.current
@@ -84,7 +85,7 @@ internal fun ProviderForm(
         view.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
         onDispose { view.importantForAutofill = previous }
     }
-    if (adapter.isSubscription) UsageForm(adapter, existing, done)
+    if (adapter.isSubscription) UsageForm(activity, adapter, existing, done)
     else KeyForm(adapter, existing, addKey, template, selectTemplate, done)
 }
 
@@ -286,37 +287,69 @@ private fun KeyForm(
 }
 
 @Composable
-private fun UsageForm(adapter: Adapter, existing: Source?, done: (Source) -> Unit) {
-    val activity = LocalContext.current
+private fun UsageForm(activity: MainActivity, adapter: Adapter, existing: Source?, done: (Source) -> Unit) {
     val context = activity.applicationContext
     val scope = rememberCoroutineScope()
-    val account = remember { TextFieldState(existing?.account.orEmpty()) }
-    val code = remember { TextFieldState() }
+    val login = remember(activity) { ViewModelProvider(activity)[PhoneLogin::class.java] }
+    val account = remember { TextFieldState(login.pending?.account ?: existing?.account.orEmpty()) }
+    val input = remember { TextFieldState() }
+    val h5 = remember { TextFieldState() }
+    val d7 = remember { TextFieldState() }
+    val day = remember { TextFieldState() }
     val focus = LocalFocusManager.current
-    var busy by remember { mutableStateOf(false) }
+    val codex = adapter == Adapter.CODEX_USAGE
+    var manual by remember { mutableStateOf(!codex || (existing?.manual == true && login.pending == null)) }
+    var saving by remember { mutableStateOf(false) }
+    val busy = saving || login.pending != null
     var message by remember { mutableStateOf("") }
-    fun connect() {
+    DisposableEffect(activity) {
+        onDispose {
+            if (codex && !keepPhoneLogin(activity.loginLocked, activity.isChangingConfigurations)) login.cancel()
+        }
+    }
+    LaunchedEffect(login.result) {
+        if (codex) login.result?.let { saved ->
+            login.cancel()
+            done(saved)
+        }
+    }
+    fun save() {
         if (busy) return
         focus.clearFocus()
-        val pairing = code.text.toString().trim()
         val name = account.text.toString().trim()
-        if (name.contains("YQ1|") || name.length > 128) {
-            message = "请检查账户备注，勿填写配对码"
+        if (name.contains("YQ1|") || name.length > 128 || name.startsWith("sk-")) {
+            message = "请检查账户备注，勿填写凭据"
             return
         }
-        busy = true
+        val captured = if (manual) try {
+            val text = listOf("5H" to h5, "7D" to d7, "1D" to day).mapNotNull { (key, item) ->
+                val n = item.text.toString().trim()
+                if (n.isEmpty()) null else {
+                    if (!n.matches(Regex("""\d{1,3}(?:\.\d+)?"""))) throw QueryException(Issue.QUERY, "请输入 0 到 100 的百分比")
+                    "${if (key == "1D") "daily" else key} 剩余 $n%"
+                }
+            }.joinToString("\n")
+            localWindows(adapter, text)
+        } catch (e: QueryException) {
+            message = "请至少填写一个周期，剩余百分比范围为 0 到 100"
+            return
+        } else null
+        val id = UUID.randomUUID().toString()
+        val initial = existing ?: Source(id, adapter.label, "", "", adapter)
+        val request = initial.copy(account = name, rev = id, active = !manual,
+            path = if (manual) "phone/manual" else "phone/codex", base = adapter.officialBase)
         message = ""
+        if (captured == null) {
+            login.start(context, request)
+            return
+        }
+        saving = true
         scope.launch {
             try {
                 val source = withContext(Dispatchers.IO) {
-                    val id = UUID.randomUUID().toString()
-                    val initial = existing ?: Source(id, adapter.label, "", "", adapter)
-                    val request = initial.copy(account = name, rev = id, active = true,
-                        path = adapter.usagePath, base = pairing.substringAfter('|', "").substringBefore('|'))
-                    val snapshot = QuotaClient.subscription(request, pairing)
-                    val saved = request.succeeded(snapshot.metrics, snapshot.at)
+                    val saved = request.succeeded(captured, System.currentTimeMillis())
                     ensureActive()
-                    Store.add(context, saved, pairing)
+                    Store.add(context, saved)
                     try {
                         History.record(context, saved)
                     } catch (_: android.database.sqlite.SQLiteException) {
@@ -326,39 +359,87 @@ private fun UsageForm(adapter: Adapter, existing: Source?, done: (Source) -> Uni
                     }
                     saved
                 }
-                code.setTextAndPlaceCursorAtEnd("")
                 done(source)
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: QueryException) {
-                message = e.hint
             } catch (_: Exception) {
-                message = "无法保存连接，请稍后重试"
+                message = "无法保存读数，请稍后重试"
             } finally {
-                busy = false
+                saving = false
             }
         }
     }
     Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState())
         .padding(start = 16.dp, top = 6.dp, end = 16.dp, bottom = 32.dp)) {
-        SmallTitle("只读连接")
+        SmallTitle("订阅账户")
         FormSection {
-            Text(if (adapter == Adapter.CODEX_USAGE) "需电脑端 Codex 已登录并开启于额连接。"
-                else "需电脑端于额连接在线，额度随 Claude Code 状态栏更新。",
-                fontSize = 15.sp, color = MiuixTheme.colorScheme.onSurface)
             FormField(account, "账户备注（选填）", busy)
-            CredentialField(code, busy, "于额配对码")
-            Text("仅使用自己电脑生成的配对码，不要输入平台密码或 API Key。",
-                fontSize = 13.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+            Text(if (manual) "仅保存确认后的数字，不自动刷新。"
+                else "仅查询 Codex 订阅。授权由手机上的 Codex 组件管理，不是只读权限。",
+                fontSize = 14.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
         }
-        if (message.isNotBlank()) Text(message, Modifier.padding(12.dp).semantics { liveRegion = LiveRegionMode.Polite },
+        if (manual) {
+            SmallTitle("剩余百分比")
+            FormSection {
+                FormField(h5, "5 小时（%）", busy, KeyboardType.Decimal)
+                FormField(d7, "7 天（%）", busy, KeyboardType.Decimal)
+                if (adapter == Adapter.GEMINI_USAGE) FormField(day, "每日（%）", busy, KeyboardType.Decimal)
+            }
+            SmallTitle("从用量文字识别")
+            FormSection {
+                TextField(state = input, modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp)
+                    .semantics { contentDescription = "用量文字" }, enabled = !busy,
+                    lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 5))
+                TextButton(text = "识别并填入", enabled = input.text.isNotBlank() && !busy,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), onClick = {
+                        try {
+                            val metrics = localWindows(adapter, input.text.toString())
+                            for ((key, box) in listOf("5H" to h5, "7D" to d7, "1D" to day)) {
+                                val value = metrics.find { it.name == key }?.display()?.removeSuffix("%")
+                                box.setTextAndPlaceCursorAtEnd(value.orEmpty())
+                            }
+                            input.setTextAndPlaceCursorAtEnd("")
+                            message = ""
+                            focus.clearFocus()
+                        } catch (e: QueryException) { message = e.hint }
+                    })
+            }
+        }
+        login.prompt?.takeIf { codex && !manual }?.let { device ->
+            SmallTitle("OpenAI 设备授权")
+            FormSection {
+                Text(device.code, fontSize = 26.sp)
+                Text("仅在自己的 OpenAI 授权页输入此码。授权后返回于额。",
+                    fontSize = 14.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                PrimaryButton("打开官方授权页", Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    runCatching { androidx.browser.customtabs.CustomTabsIntent.Builder().build()
+                        .launchUrl(activity, device.url.toUri()) }.onFailure { message = "找不到可用的浏览器" }
+                }
+            }
+        }
+        val error = message.ifBlank { if (codex && !manual) login.failure else "" }
+        if (error.isNotBlank()) Text(error, Modifier.padding(12.dp).semantics { liveRegion = LiveRegionMode.Polite },
             color = MiuixTheme.colorScheme.error, fontSize = 14.sp)
-        TextButton(text = if (busy) "正在验证…" else "配对并查询", enabled = !busy && code.text.isNotBlank(),
-            modifier = Modifier.fillMaxWidth().padding(top = 16.dp).pressMotion(!busy),
-            colors = ButtonDefaults.textButtonColorsPrimary(), onClick = ::connect)
-        TextButton(text = "获取电脑端连接工具", enabled = !busy,
-            modifier = Modifier.fillMaxWidth().padding(top = 10.dp).pressMotion(!busy), onClick = {
-                val url = "https://github.com/Yu-xiaohei/YUNO-QUOTA-Android/blob/main/tools/README.md"
+        TextButton(text = when {
+            busy && manual -> "保存中…"
+            busy -> "取消授权"
+            manual -> "确认记录"
+            else -> "使用 ChatGPT 登录"
+        }, enabled = !busy || !manual,
+            modifier = Modifier.fillMaxWidth().padding(top = 16.dp).heightIn(min = 48.dp).pressMotion(),
+            colors = ButtonDefaults.textButtonColorsPrimary(), onClick = {
+                if (busy) login.cancel() else save()
+            })
+        if (codex && existing?.phoneCodex != true && !busy) TextButton(
+            text = if (manual) "切换手机授权" else "手动记录", modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+            onClick = { manual = !manual; message = "" })
+        if (manual) TextButton(text = "查看官方用量", modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+            onClick = {
+                val url = when (adapter) {
+                    Adapter.CLAUDE_USAGE -> "https://claude.ai/settings/usage"
+                    Adapter.CODEX_USAGE -> "https://chatgpt.com/codex/settings/usage"
+                    else -> "https://gemini.google.com/app"
+                }
                 runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) }
                     .onFailure { message = "找不到可用的浏览器" }
             })

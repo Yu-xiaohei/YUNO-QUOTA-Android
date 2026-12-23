@@ -183,7 +183,7 @@ private fun QuotaPage(
                             activity.protectForm(true)
                             onDispose { activity.protectForm(false) }
                         }
-                        ProviderForm(adapter, source, route.addKey, template, { template = it }) {
+                        ProviderForm(activity, adapter, source, route.addKey, template, { template = it }) {
                             Alerts.process(activity, Store.snapshot(activity), mapOf(it.id to null))
                             Monitoring.schedule(activity)
                             detail(it.id)

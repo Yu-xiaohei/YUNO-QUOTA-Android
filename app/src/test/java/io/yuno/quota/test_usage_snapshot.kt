@@ -47,17 +47,40 @@ class UsageSnapshotTest {
         assertEquals(Adapter.SUB2, Adapter.AUTO.resolve("chatgpt.com"))
     }
 
-    @Test fun fileAccountsPauseUntilPairedButKeepHistoryIdentity() {
+    @Test fun obsoleteFileAndComputerConnectionsStopWithoutLosingHistory() {
         val old = Source("id", "Codex", "", "https://chatgpt.com", Adapter.CODEX_USAGE, updated = now)
         val migrated = sourceFromJson(old.toJson())
         assertFalse(migrated.active)
         assertEquals(old.id, migrated.id)
         assertEquals(old.updated, migrated.updated)
-        assertTrue(migrated.error.contains("配对"))
+        assertTrue(migrated.error.contains("手机"))
         val connected = old.copy(base = "https://192.168.1.23:8767", path = "v1/codex")
-        assertEquals(connected, sourceFromJson(connected.toJson()))
-        assertEquals(null, QuotaClient.validate(connected))
+        val converted = sourceFromJson(connected.toJson())
+        assertFalse(converted.active)
+        assertEquals(connected.updated, converted.updated)
+        assertEquals(connected.id, converted.id)
+        assertTrue(QuotaClient.validate(connected) != null)
         assertThrows(QueryException::class.java) { QuotaClient.query(connected, "content://local/doc") }
+    }
+
+    @Test fun phoneCodexUsesTheCodexBucketAndKeepsTheOfficialCounters() {
+        val raw = org.json.JSONObject(codex)
+        val bucket = raw.getJSONObject("rateLimits")
+            .put("credits", org.json.JSONObject("""{"hasCredits":true,"balance":"16.75","unlimited":false}"""))
+        raw.put("rateLimitsByLimitId", org.json.JSONObject().put("codex", bucket))
+        raw.put("rateLimits", org.json.JSONObject())
+        raw.put("rateLimitResetCredits", org.json.JSONObject().put("availableCount", 2))
+        raw.remove("capturedAt")
+        val sample = parseUsage(Adapter.CODEX_USAGE, raw.toString(), now)
+        assertEquals(now, sample.at)
+        assertEquals(listOf(42.0, 0.0, 16.75, 2.0), sample.metrics.map { it.value })
+    }
+
+    @Test fun phoneSubscriptionIsNotSentToTheGenericApiTransport() {
+        val source = Source("id", "Codex", "", "https://chatgpt.com", Adapter.CODEX_USAGE, path = "phone/codex")
+        assertEquals(source, sourceFromJson(source.toJson()))
+        assertEquals(null, QuotaClient.validate(source))
+        assertThrows(QueryException::class.java) { QuotaClient.load(source) { _, _ -> error("Network") } }
     }
 
     @Test fun codexShowsAvailableCreditsWithoutMakingUpAMonetaryBalance() {

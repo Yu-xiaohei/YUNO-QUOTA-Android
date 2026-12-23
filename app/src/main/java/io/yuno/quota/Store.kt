@@ -39,6 +39,7 @@ object Store {
         if (removed.isEmpty()) edit.apply() else check(edit.commit())
         current.value = data
         documents.forEach { releaseUnusedFile(context, it) }
+        removed.filter { it.phoneCodex }.forEach { PhoneCodex.discard(context, it.rev) }
         return data
     }
 
@@ -75,7 +76,9 @@ object Store {
             if (source.adapter == Adapter.NEW_API_USER) updateAAD(source.newApiUserId.toByteArray())
         }
 
-    fun hasSecret(context: Context, source: Source) = prefs(context).contains("key.${source.rev}")
+    fun hasSecret(context: Context, source: Source) =
+        if (source.adapter.isSubscription) source.phoneCodex && source.active
+        else prefs(context).contains("key.${source.rev}")
 
     fun secret(context: Context, source: Source): String? {
         val encoded = prefs(context).getString("key.${source.rev}", null) ?: return null
@@ -84,11 +87,16 @@ object Store {
         return try { plain.decodeToString() } finally { plain.fill(0) }
     }
 
-    fun add(context: Context, source: Source, token: String) {
-        val crypt = cipher(source)
-        val bytes = token.toByteArray()
-        val sealed = try { crypt.iv + crypt.doFinal(bytes) } finally { bytes.fill(0) }
-        val encoded = Base64.encodeToString(sealed, Base64.NO_WRAP)
+    fun add(context: Context, source: Source, token: String? = null) {
+        val encoded = if (source.adapter.isSubscription) {
+            require(token == null && (source.phoneCodex || source.manual))
+            null
+        } else {
+            val crypt = cipher(source)
+            val bytes = requireNotNull(token).toByteArray()
+            val sealed = try { crypt.iv + crypt.doFinal(bytes) } finally { bytes.fill(0) }
+            Base64.encodeToString(sealed, Base64.NO_WRAP)
+        }
         synchronized(this) {
             val before = snapshot(context)
             val sources = if (before.sources.any { it.id == source.id })
@@ -102,6 +110,7 @@ object Store {
             if (replaced != null) edit.remove("key.${replaced.rev}")
             check(edit.commit())
             current.value = data
+            if (replaced?.phoneCodex == true) PhoneCodex.discard(context, replaced.rev)
             if (oldFile != null && oldFile != token) releaseUnusedFile(context, oldFile)
         }
     }

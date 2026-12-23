@@ -133,14 +133,13 @@ internal fun UpdateScreen(activity: MainActivity) {
             Text(it, Modifier.padding(12.dp).semantics { liveRegion = LiveRegionMode.Polite },
                 color = MiuixTheme.colorScheme.error, fontSize = 14.sp)
         }
-        if (release != null && (available || version == release.version)) {
+        if (release != null && available) {
             val size = Formatter.formatShortFileSize(activity, release.size)
             val file = apk
             TextButton(text = when {
                 progress >= 0 -> "下载中  $progress%"
                 file != null -> "安装 v${release.version}"
-                available -> "下载更新  ·  $size"
-                else -> "下载当前版本  ·  $size"
+                else -> "下载更新  ·  $size"
             }, modifier = Modifier.fillMaxWidth().padding(top = 18.dp).heightIn(min = 48.dp).pressMotion(!busy),
                 colors = ButtonDefaults.textButtonColorsPrimary(), enabled = !busy,
                 onClick = { if (file == null) download(release) else install(file) })

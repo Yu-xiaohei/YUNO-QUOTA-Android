@@ -170,6 +170,8 @@ object QuotaWidgets {
             val reset = metric?.resetAt
             val stamp = when {
                 source.error.isNotBlank() -> context.getString(R.string.widget_error)
+                source.manual && source.updated > 0 -> context.getString(R.string.widget_manual,
+                    SimpleDateFormat("MM/dd HH:mm", Locale.getDefault()).format(Date(source.updated)))
                 reset != null && reset > System.currentTimeMillis() -> context.getString(
                     R.string.widget_reset, SimpleDateFormat("MM/dd HH:mm", Locale.getDefault()).format(Date(reset))
                 )

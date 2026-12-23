@@ -703,7 +703,11 @@ private fun readBackup(context: Context, uri: Uri): List<BackupItem> {
             val id = UUID.randomUUID().toString()
             val source = old.copy(
                 id = id, rev = id, groupId = groups.getOrPut(old.groupId) { id },
-                active = false, error = if (old.adapter.isSubscription) "请重新配对只读连接" else "请重新填写查询凭据"
+                active = false, error = when {
+                    old.manual -> ""
+                    old.adapter.isSubscription -> "请在手机上重新配置订阅"
+                    else -> "请重新填写查询凭据"
+                }
             )
             val rows = item.getJSONArray("history")
             remaining -= rows.length()

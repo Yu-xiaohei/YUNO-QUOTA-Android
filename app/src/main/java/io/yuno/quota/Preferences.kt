@@ -318,9 +318,9 @@ internal fun ProviderList(page: Page, open: (Route) -> Unit) {
             Page.INTERNATIONAL -> {
                 SmallTitle("官方账户")
                 Card(Modifier.fillMaxWidth()) {
-                    MenuRow("ChatGPT", "Codex 订阅") { form(Adapter.CODEX_USAGE) }
-                    MenuRow("Claude", "Claude Code 订阅") { form(Adapter.CLAUDE_USAGE) }
-                    MenuRow("Gemini", "AI Studio") { site(OfficialPlatform.GEMINI) }
+                    MenuRow("ChatGPT", "Codex · 手机授权") { form(Adapter.CODEX_USAGE) }
+                    MenuRow("Claude", "本机记录") { form(Adapter.CLAUDE_USAGE) }
+                    MenuRow("Gemini", "本机记录 · AI Studio") { site(OfficialPlatform.GEMINI) }
                 }
                 SmallTitle("个人用量")
                 Card(Modifier.fillMaxWidth().arrive(45)) {
@@ -383,6 +383,12 @@ internal fun OfficialSite(activity: MainActivity, platform: OfficialPlatform, op
             .onFailure { activity.message("无法打开网页，请检查默认浏览器") }
     }
     PageBody {
+        if (platform == OfficialPlatform.GEMINI) {
+            SmallTitle("订阅额度")
+            Card(Modifier.fillMaxWidth()) {
+                MenuRow("本机记录", "手动更新") { open(Route(Page.FORM, adapter = Adapter.GEMINI_USAGE)) }
+            }
+        }
         if (platform == OfficialPlatform.MIMO) {
             SmallTitle("自动同步")
             Card(Modifier.fillMaxWidth()) {

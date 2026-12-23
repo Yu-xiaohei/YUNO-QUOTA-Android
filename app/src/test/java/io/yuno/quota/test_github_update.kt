@@ -25,6 +25,13 @@ class GitHubUpdateTest {
         assertEquals(release, GitHubUpdate.parse(JSONObject(json).put("body", "Notes").toString()))
     }
 
+    @Test fun noDownloadWhenThePublishedVersionIsAlreadyInstalled() {
+        val release = GitHubUpdate.parse(json)
+        assertFalse(release.newerThan("1.10.0-preview"))
+        assertFalse(release.newerThan("1.10.1"))
+        assertTrue(release.newerThan("1.9.10-preview"))
+    }
+
     @Test fun rejectUnpublishedOrUnexpectedDownloads() {
         for (bad in listOf(json.replace("false", "true"), json.replace("v1.10.0", "v1.10.0-beta"),
             json.replace("1.10.0.apk", "1.11.0.apk"), json.replace(hash, "123"),

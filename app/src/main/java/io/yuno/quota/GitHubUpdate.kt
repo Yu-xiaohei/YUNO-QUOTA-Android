@@ -26,7 +26,7 @@ internal data class Release(val version: String, val size: Long, val sha256: Str
         require(stableVersion.matches(current))
         val difference = version.split('.').zip(current.split('.'))
             .firstOrNull { (a, b) -> a != b }
-        return if (difference == null) '-' in installed else difference.first.toInt() > difference.second.toInt()
+        return difference != null && difference.first.toInt() > difference.second.toInt()
     }
 
     fun copyVerified(input: InputStream, output: OutputStream, progress: (Int) -> Unit) {
@@ -120,13 +120,14 @@ internal object GitHubUpdate {
         val installed = pm.getPackageInfo(context.packageName, flags)
         val packageInfo = requireNotNull(pm.getPackageArchiveInfo(apk.absolutePath, flags))
         require(packageInfo.packageName == context.packageName && packageInfo.versionName == release.version)
-        require(packageInfo.longVersionCode > installed.longVersionCode ||
-            (packageInfo.longVersionCode == installed.longVersionCode && release.version == installed.versionName))
+        require(release.newerThan(requireNotNull(installed.versionName)))
+        require(packageInfo.longVersionCode > installed.longVersionCode)
         val signatures = installed.signingInfo?.apkContentsSigners?.toSet()
         require(!signatures.isNullOrEmpty() && signatures == packageInfo.signingInfo?.apkContentsSigners?.toSet())
     }
 
     suspend fun download(context: Context, release: Release, progress: (Int) -> Unit): File {
+        require(release.newerThan(BuildConfig.VERSION_NAME))
         val directory = File(context.cacheDir, "updates").apply { mkdirs() }
         val temp = File.createTempFile("download-", ".apk", directory)
         val file = File(directory, release.filename)

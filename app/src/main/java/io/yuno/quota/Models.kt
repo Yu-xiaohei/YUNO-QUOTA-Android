@@ -13,12 +13,13 @@ enum class Adapter(val label: String, val host: String? = null) {
     DEEPSEEK("DeepSeek", "api.deepseek.com"), KIMI("Kimi", "api.moonshot.cn"),
     MINIMAX("MiniMax", "api.minimax.cn"), GLM("智谱 GLM", "open.bigmodel.cn"),
     COPILOT("GitHub Copilot", "api.github.com"),
-    CODEX_USAGE("ChatGPT · Codex"), CLAUDE_USAGE("Claude Code");
+    CODEX_USAGE("ChatGPT · Codex"), CLAUDE_USAGE("Claude Code"), GEMINI_USAGE("Gemini");
 
-    val isSubscription get() = this == CODEX_USAGE || this == CLAUDE_USAGE
-    val usagePath get() = when (this) {
-        CODEX_USAGE -> "v1/codex"
-        CLAUDE_USAGE -> "v1/claude"
+    val isSubscription get() = this in setOf(CODEX_USAGE, CLAUDE_USAGE, GEMINI_USAGE)
+    val officialBase get() = when (this) {
+        CODEX_USAGE -> "https://chatgpt.com"
+        CLAUDE_USAGE -> "https://claude.ai"
+        GEMINI_USAGE -> "https://gemini.google.com"
         else -> error("Not a subscription")
     }
 
@@ -60,6 +61,8 @@ data class Source(
     val newApiUserId: String = ""
 ) {
     val legacyDocument get() = adapter.isSubscription && path.isEmpty()
+    val phoneCodex get() = adapter == Adapter.CODEX_USAGE && path == "phone/codex" && base == adapter.officialBase
+    val manual get() = adapter.isSubscription && path == "phone/manual" && base == adapter.officialBase
     val current get() = metrics.getOrNull(selected)
     val title get() = listOf(name, account, keyName).filter(String::isNotBlank).distinct().joinToString(" · ")
     fun succeeded(values: List<Metric>, now: Long): Source {
@@ -118,7 +121,11 @@ fun sourceFromJson(o: JSONObject): Source = with(o) {
                 row.optLong("resetAt").takeIf { it > 0 }, row.optBoolean("monitorable", true))
         }, optInt("selected"), optLong("updated"), optString("error"), limits(), optString("preferred"),
         optString("rev", id), optBoolean("active", false), optBoolean("pinned"), optString("newApiUserId"))
-    if (source.legacyDocument) source.copy(active = false, error = "请配对只读连接") else source
+    when {
+        !source.adapter.isSubscription || source.phoneCodex -> source
+        source.manual -> source.copy(active = false)
+        else -> source.copy(active = false, error = "请在手机上重新配置订阅")
+    }
 }
 
 fun Dashboard.encode(): String = JSONObject().apply {

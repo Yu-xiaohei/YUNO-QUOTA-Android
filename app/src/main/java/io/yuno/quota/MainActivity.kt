@@ -109,6 +109,8 @@ class MainActivity : ComponentActivity() {
 
     internal fun message(text: String) = Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
 
+    internal val loginLocked get() = !unlocked && Store.snapshot(this).lock
+
     private var visibleForms = 0
 
     internal fun protectForm(visible: Boolean) {

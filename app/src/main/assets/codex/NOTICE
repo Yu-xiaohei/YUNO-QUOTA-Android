@@ -1,0 +1,15 @@
+OpenAI Codex
+Copyright 2025 OpenAI
+
+This project includes code derived from [Ratatui](https://github.com/ratatui/ratatui), licensed under the MIT license.
+Copyright (c) 2016-2022 Florian Dehau
+Copyright (c) 2023-2025 The Ratatui Developers
+
+This distribution includes the Termux Android build of Codex 0.179.0
+(Apache-2.0, MIT) and OpenSSL 4.1.1 libraries (Apache-2.0).
+Copyright OpenSSL Project Authors. All Rights Reserved.
+https://github.com/openai/codex/releases/tag/rust-v0.179.0
+https://github.com/openssl/openssl/tree/openssl-4.1.1
+https://github.com/termux/termux-packages/tree/78e62a0e09065305f002b3f5539e482d002fcb91/packages/codex
+Packaged binaries are unmodified. Only names and installation paths differ.
+YUNO QUOTA is an independent application and is not affiliated with OpenAI.

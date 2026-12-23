@@ -88,7 +88,19 @@ private fun Context.online(): Boolean {
 }
 
 private fun query(context: Context, source: Source, online: Boolean): Reading? {
-    if (!online && !source.adapter.isSubscription) return Reading(source.rev, issue = Issue.NETWORK, hint = "手机网络不可用")
+    if (!online) return Reading(source.rev, issue = Issue.NETWORK, hint = "手机网络不可用")
+    if (source.phoneCodex) {
+        return try {
+            val sample = PhoneCodex.read(context, source)
+            Reading(source.rev, sample.metrics, time = sample.at)
+        } catch (e: QueryException) {
+            Reading(source.rev, issue = e.issue, hint = e.hint)
+        } catch (e: InterruptedException) {
+            throw e
+        } catch (_: Exception) {
+            Reading(source.rev, issue = Issue.QUERY, hint = "无法读取本机 Codex 额度，请重试")
+        }
+    }
     val secret = try {
         Store.secret(context, source)
     } catch (_: Exception) {
@@ -96,10 +108,7 @@ private fun query(context: Context, source: Source, online: Boolean): Reading? {
     }
     if (secret.isNullOrBlank()) return null
     return try {
-        if (source.adapter.isSubscription) {
-            val sample = QuotaClient.subscription(source, secret)
-            Reading(source.rev, sample.metrics, time = sample.at)
-        } else Reading(source.rev, QuotaClient.query(source, secret))
+        Reading(source.rev, QuotaClient.query(source, secret))
     } catch (e: QueryException) {
         if (e.issue == Issue.NETWORK && context.online()) {
             Reading(source.rev, issue = Issue.QUERY, hint = "无法连接服务地址")

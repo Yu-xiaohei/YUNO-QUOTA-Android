@@ -1,16 +1,16 @@
 # 于额 YUNO QUOTA
 
-Android 原生额度监看工具 · `v1.0.0` · 作者 **Yu_xiaohei**
+Android 原生额度监看工具 · `v1.0.1` · 作者 **Yu_xiaohei**
 
-在手机上查询余额、套餐和用量。API 查询无需电脑常开，不代发模型请求。Codex 和 Claude Code 可选配对已登录的电脑，通过 HTTPS 读取额度，无需同步文件。界面使用 Kotlin、Jetpack Compose 和 Miuix。
+在手机上查询余额、套餐和用量。无需电脑、局域网配对或文件同步，不代发模型请求。界面使用 Kotlin、Jetpack Compose 和 Miuix。
 
 <img src="brand/1000065281.svg" width="80" alt="浅色于额图标"> <img src="brand/1000065283.svg" width="80" alt="深色于额图标">
 
 ## 下载与更新
 
-[下载 v1.0.0 APK](https://github.com/Yu-xiaohei/YUNO-QUOTA-Android/releases/download/v1.0.0/YUNO-QUOTA-1.0.0.apk) · [最新正式版](https://github.com/Yu-xiaohei/YUNO-QUOTA-Android/releases/latest) · [电脑端只读连接](tools/README.md)
+[最新正式版](https://github.com/Yu-xiaohei/YUNO-QUOTA-Android/releases/latest) · [手机订阅设置](#订阅账户)
 
-支持 Android 9（API 28）及以上。在「设置 → 检查更新」按需查询 GitHub Releases，可下载新版或重新下载当前版。匿名 API 受限时读取同一发布的 `yuno-release.json`。应用会检查大小、SHA-256、包名、版本和签名；只有点安装时才请求系统许可，不会静默安装。第三方签名或自行编译的包不能使用此渠道覆盖安装。换签名前请先备份，不要直接卸载。
+支持 Android 9（API 28）及以上。正式安装包的 Codex 组件面向 ARM64 手机，其他架构仍可使用手动记录和 API 查询。在「设置 → 检查更新」按需查询 GitHub Releases，只有发现更高版本才显示下载按钮。匿名 API 受限时读取同一发布的 `yuno-release.json`。应用会检查大小、SHA-256、包名、版本和签名；只有点安装时才请求系统许可，不会静默安装。第三方签名或自行编译的包不能使用此渠道覆盖安装。换签名前请先备份，不要直接卸载。
 
 ## 开始使用
 
@@ -28,9 +28,15 @@ Android 原生额度监看工具 · `v1.0.0` · 作者 **Yu_xiaohei**
 
 ## 查询范围
 
-**ChatGPT → Codex、Claude → Claude Code**：在 App 内查看真实采样时间、剩余百分比、重置时间及历史。按[配对说明](tools/README.md)连接已登录的客户端。不是手机 OAuth 登录，也不等同于全部聊天模型额度或开发者 API 余额。旧版文档来源保留账户和历史，暂停查询，需在详情中重新配对。Gemini 仍为网页入口，MiMo 和豆包可选择各自的 API 查询。
+### 订阅账户
 
-Codex 主动读取当前 Codex 额度，按回包额外显示积分和可用重置次数；Claude Code 只报告最近一次有效状态栏采样，点击刷新不会产生模型请求，也无法强制上游更新。两者均不会从浏览器或其他应用提取登录凭据。
+**ChatGPT · Codex（实验性）**：进入「添加服务商 → 国际服务商 → ChatGPT → 使用 ChatGPT 登录」，在同一部手机上打开 OpenAI 官方授权页并输入于额本次显示的设备码。完成后返回于额。个人账户可能需先在 ChatGPT 安全设置启用[设备代码登录](https://developers.openai.com/codex/auth/)，组织账户受管理员策略限制。只在自己发起登录时使用，不要把设备码告诉其他人。设备码页面已在 Android 16 x86_64 模拟器验证，真实登录、不同套餐以及 ARM64 真机仍需验证。
+
+应用内置 [Termux 社区编译的 Android 版 Codex](https://github.com/termux/termux-packages/tree/78e62a0e09065305f002b3f5539e482d002fcb91/packages/codex)，不是 OpenAI 官方 Android 应用，也不需要另外安装 Termux。授权授予 **Codex 客户端权限，并非只读令牌**。于额只通过本机 [App Server](https://developers.openai.com/codex/app-server/) 的标准输入输出发起登录、读取账户状态与 `account/rateLimits/read`，不创建对话。登录由组件管理，每次授权使用独立的应用私有目录，不进备份；移除来源会清理对应目录，但不代替服务端撤销。以官方返回的时长、重置时间和计数为准；不是通用 ChatGPT 消息配额，也不是 API 余额。组件会增加安装体积和刷新开销，建议留足空间。
+
+**Claude / Gemini / ChatGPT 手动记录**：在手机输入剩余百分比，或粘贴带周期和用量方向的文字，如 `Current session 27% used` 或 `7 天 剩余 65%`，识别后核对再保存。仅保存数值、备注及记录时间，不保存原文。此模式不自动同步、不发送余额预警。没有接入 Claude 或 Gemini 个人订阅 OAuth。
+
+从旧版升级后，文档或电脑配对来源暂停联网，保留历史和选择；从详情进入「手机配置」。旧 Windows 工具不再需要，可自行停止。其他 API 账户不受影响。
 
 <img src="docs/screenshots/widgets-light.png" width="240" alt="小组件模拟数据">
 
@@ -64,7 +70,7 @@ Codex 主动读取当前 Codex 额度，按回包额外显示积分和可用重�
 
 ## 数据与隐私
 
-- 本机 Android Keystore 保护查询凭据，凭据与来源版本、站点、路径、模板及适用的 New API 用户 ID 绑定。应用不回显密钥、不记录响应正文。备份不包含查询凭据和 New API 用户 ID，恢复后需要重新输入。
+- 普通 API 凭据由 Android Keystore 保护，与来源版本、站点、路径、模板及适用的 New API 用户 ID 绑定。Codex 授权由本机组件单独管理，存放在 Android 应用私有的 `noBackupFilesDir`，不经过普通 API 凭据通道。应用不回显密钥、不记录响应正文。备份不包含查询凭据和 New API 用户 ID，恢复后需重新授权。
 - 账户名称、站点、额度、历史在应用私有目录本地保存。手动备份 JSON 含来源配置、密钥级阈值和可选历史，不含全局、服务商级和账户级预警设置；文件未加密，仅交给可信位置。恢复只追加新来源，重新核对域名并授权后才会查询。应用锁不会遮挡桌面和通知的简要信息。
 - 默认保留全部原始历史，主动调整存储策略可按小时、日、月压缩。汇总和清理不可逆，操作前建议先备份。导出上限 100 个来源、35,000 条历史、6 MiB，超限可按来源导出或只导配置。
 - 金额为上游快照，历史显示净变化，不将充值、重置等误判为消费。展示指标与低额预警独立，每个可监控的窗口都参与判断。
@@ -75,9 +81,10 @@ Codex 主动读取当前 Codex 额度，按回包额外显示积分和可用重�
 
 ```powershell
 .\gradlew.bat :app:testDebugUnitTest :app:assembleRelease :app:lintRelease
-node --test app/src/test/tools/test_usage_bridge.mjs
-.\app\src\test\tools\test_bridge_https.ps1
+.\gradlew.bat :app:assembleDebug -PcodexAbi=x86_64
 ```
+
+需要 PowerShell 7.4+ 和 bsdtar（Windows 内置 tar）。首次构建由 `tools/Prepare-Codex.ps1` 获取固定的 Termux Codex 0.179.0 和 OpenSSL 4.1.1 包，在提取前核对 SHA-256，缓存位于 `.gradle/yuno-runtime/`。构建默认 ARM64，x86_64 仅用于模拟器。软件源滚动更新，若旧包下架，需提供与脚本哈希完全相同的 `.deb` 缓存或审查并升级依赖；禁止跳过校验。安装包内含许可证和来源声明。
 
 `assembleRelease` 生成未签名 APK；本机测试用 `:app:assembleDebug`。Windows 发行维护者使用 `:app:signWindowsRelease --no-configuration-cache`，产物为 `app/build/outputs/apk/release/distribution/` 下的 APK 和 `yuno-release.json`，两者一起上传至与版本一致的 `vX.Y.Z` 正式 Release。首次建立独立签名才使用 `-PinitializeSigning=true`；可选的 `-ProtatePreview=true` 仅用于原预览包发布者创建签名轮换证明。已有身份不可重新初始化。密钥及轮换证明在用户目录 `.android/yuno-quota-release`，密码由 Windows 当前用户 DPAPI 保护。应另行安全备份私钥、密码和证明，单独复制 DPAPI 文件不能跨用户恢复。不要将签名材料提交到仓库。
 

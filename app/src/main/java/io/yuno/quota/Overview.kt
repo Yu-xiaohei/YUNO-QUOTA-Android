@@ -43,8 +43,13 @@ internal fun stamp(time: Long): String {
     return at.format(DateTimeFormatter.ofPattern(if (today == at.toLocalDate()) "HH:mm" else "MM/dd HH:mm"))
 }
 
-private fun Source.lastUpdate() = if (updated > 0) "${stamp(updated)} 更新" else "暂无更新"
+private fun Source.lastUpdate() = when {
+    updated <= 0 -> "暂无更新"
+    manual -> "${stamp(updated)} 手动记录"
+    else -> "${stamp(updated)} 更新"
+}
 private fun Source.placeholder() = when {
+    manual -> "待记录"
     !active -> "待授权"
     preferred.isNotBlank() -> "指标暂无数据"
     else -> "暂无数据"
@@ -91,6 +96,7 @@ internal fun Overview(d: Dashboard, open: (Route) -> Unit, update: ((Dashboard) 
                 cornerRadius = 23.dp, colors = CardDefaults.defaultColors(Color.Transparent), showIndication = true,
                 onClick = { open(Route(Page.DETAIL, s.id)) }, onLongPress = { ordering = s.groupId }) {
                 val status = when {
+                    s.manual -> s.lastUpdate()
                     !s.active -> "需重新授权"
                     s.error.isNotBlank() -> "更新失败"
                     else -> s.lastUpdate()
@@ -231,12 +237,15 @@ internal fun Detail(
             }
             ToggleRow("置顶账户", s.pinned) { value -> update { it.pin(s.groupId, value) } }
             MenuRow("用量历史") { open(Route(Page.HISTORY, s.id)) }
-            MenuRow("独立预警") { open(Route(Page.ALERTS, s.id)) }
+            if (!s.manual) MenuRow("独立预警") { open(Route(Page.ALERTS, s.id)) }
         }
         SmallTitle("来源")
         Card(Modifier.fillMaxWidth()) {
-            if (subscription) MenuRow(if (s.active) "重新配对" else "配对只读连接",
-                s.adapter.label, s.base.takeUnless { s.legacyDocument }) { open(Route(Page.FORM, s.id)) }
+            if (subscription) MenuRow(when {
+                s.manual -> "更新记录"
+                s.phoneCodex -> "重新登录"
+                else -> "手机配置"
+            }, s.adapter.label, if (s.manual) "手动记录，不会自动刷新" else null) { open(Route(Page.FORM, s.id)) }
             else {
                 MenuRow(if (s.active) "重新配置" else "重新授权", s.adapter.label, s.base) { open(Route(Page.FORM, s.id)) }
                 MenuRow("账户密钥", "${group.size} 把") { open(Route(Page.KEYS, s.id)) }
@@ -248,7 +257,7 @@ internal fun Detail(
     if (confirm) WindowDialog(show = true, title = "$removeLabel？", onDismissRequest = { confirm = false }) {
         Column {
             Text("将从本机移除「${s.title}」及其历史记录，" +
-                if (subscription) "不会更改客户端的登录状态。" else "不会撤销服务商端的密钥。")
+                if (subscription) "同时清除此订阅的本机授权。" else "不会撤销服务商端的密钥。")
             Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 TextButton(text = "取消", onClick = { confirm = false }, modifier = Modifier.weight(1f).pressMotion())
                 PrimaryButton("移除", Modifier.weight(1f)) { confirm = false; remove() }

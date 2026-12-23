@@ -15,9 +15,11 @@ function Get-Tree {
 }
 function Get-Ui {
     $tree = Get-Tree
+    $auth = $null -ne $tree.SelectSingleNode('//node[@text="OpenAI 设备授权"]')
     $tree.SelectNodes('//node') | Where-Object {
         ($_.package -eq 'io.yuno.quota' -or $_.package -match '^com\.(android|google\.android)\.documentsui$') -and
-        ($_.text -or $_.'content-desc') -and $_.password -ne 'true'
+        ($_.text -or $_.'content-desc') -and $_.password -ne 'true' -and
+        (!$auth -or $_.text -in @('OpenAI 设备授权','打开官方授权页','取消授权'))
     }
 }
 foreach ($step in $Steps) {
@@ -57,10 +59,15 @@ foreach ($step in $Steps) {
         Write-Output "Protected $label ($width x $height)"
     } elseif ($step -eq 'list') {
         Get-Ui | ForEach-Object { "$($_.text)$($_.'content-desc') $($_.bounds)" }
+    } elseif ($step -eq 'check:no-update-download') {
+        $labels = @(Get-Ui | ForEach-Object { $_.text })
+        if ($labels -notcontains '已是最新版本') { throw 'Expected the up-to-date state.' }
+        if ($labels -match '^(下载当前版本|下载更新|安装 v)') { throw 'Download shown without a newer release.' }
+        Write-Output 'Verified: latest version, no download or install action'
     } elseif ($step -match '^shot:([a-z-]+)$') {
         $name = $Matches[1]
         $path = Join-Path $root "docs\screenshots\$name.png"
-        if ((Get-Tree).SelectSingleNode('//node[@password="true"]')) { throw 'Cannot capture a credential form.' }
+        if ((Get-Tree).SelectSingleNode('//node[@password="true" or @text="OpenAI 设备授权"]')) { throw 'Cannot capture a credential form.' }
         $ui = @(Get-Ui)
         if (!$ui.Count -or $ui[0].package -ne 'io.yuno.quota') { throw 'App not visible.' }
         & $adb -s $Serial exec-out screencap -p > $path
@@ -70,10 +77,7 @@ foreach ($step in $Steps) {
         $target = $step -replace '^check:', ''
         $ui = @(Get-Ui)
         $node = $ui | Where-Object { $_.text -ceq $target -or $_.'content-desc' -ceq $target } | Select-Object -First 1
-        if (!$node) {
-            $ui | ForEach-Object { "$($_.text)$($_.'content-desc')" }
-            throw "Expected control is missing: $target"
-        }
+        if (!$node) { throw "Expected control is missing: $target" }
         Write-Output "Found $target"
         if ($assert) { continue }
         if ($node.package -ne 'io.yuno.quota' -and $target -notin @('test_backup_offline.json','Downloads','下载')) {

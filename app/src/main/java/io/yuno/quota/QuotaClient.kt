@@ -11,7 +11,6 @@ import java.time.LocalDateTime
 import java.time.ZoneOffset
 import javax.net.ssl.HttpsURLConnection
 import javax.net.ssl.SSLException
-import javax.net.ssl.SSLSocketFactory
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -39,9 +38,9 @@ object QuotaClient {
         if (path.isNotEmpty() && !validPath(path.removePrefix("/"))) return "服务地址路径无效"
         val adapter = source.adapter.resolve(base.host)
         if (adapter.isSubscription) {
-            if (!requireUserId && source.legacyDocument && source.base in setOf("https://chatgpt.com", "https://claude.ai"))
-                return null
-            if (!localBridge(base) || source.path != adapter.usagePath) return "请重新配对只读连接"
+            if (source.phoneCodex || source.manual) return null
+            if (!requireUserId && !source.active && source.path in setOf("", "v1/codex", "v1/claude")) return null
+            return "请在手机上重新配置订阅"
         }
         if (adapter.host != null) {
             if (!base.host.equals(adapter.host, true) || base.port !in setOf(-1, 443) ||
@@ -69,26 +68,10 @@ object QuotaClient {
     }
 
     fun query(source: Source, secret: String): List<Metric> {
-        if (source.adapter.isSubscription) return subscription(source, secret).metrics
         return load(source) { uri, authorized ->
             val headers = headers(source, secret, authorized)
             request(uri, headers, if (source.adapter == Adapter.ARK) ArkUsage.body else null)
         }
-    }
-
-    internal fun subscription(source: Source, code: String): UsageSnapshot {
-        validate(source)?.let { fail(it, Issue.AUTH) }
-        val pair = UsagePairing.parse(code)
-        if (!source.adapter.isSubscription || source.base != pair.base) fail("配对地址不匹配", Issue.AUTH)
-        val (status, body) = request(URI("${pair.base}/${source.adapter.usagePath}"),
-            mapOf("Authorization" to "Bearer ${pair.token}"), null, pair.factory)
-        when (status) {
-            401, 403 -> fail("配对已失效，请重新配对", Issue.AUTH)
-            503 -> fail(if (source.adapter == Adapter.CLAUDE_USAGE) "尚未收到 Claude Code 状态栏额度"
-                else "未取得 Codex 订阅额度，请检查电脑端登录状态", Issue.SERVICE)
-        }
-        checkStatus(status, null)
-        return parseUsage(source.adapter, body, System.currentTimeMillis(), source.updated)
     }
 
     internal fun headers(source: Source, secret: String, authorized: Boolean): Map<String, String> {
@@ -124,7 +107,7 @@ object QuotaClient {
             Adapter.MIMO -> "$root/v1/platform/balance"
             Adapter.MIMO_PLAN -> "$root/v1/platform/token_plan"
             Adapter.CUSTOM -> "$base/${source.path.trim().removePrefix("/")}"
-            Adapter.CODEX_USAGE, Adapter.CLAUDE_USAGE -> fail("请使用只读配对连接")
+            Adapter.CODEX_USAGE, Adapter.CLAUDE_USAGE, Adapter.GEMINI_USAGE -> fail("请使用手机订阅入口")
             Adapter.AUTO -> fail("请选择适配模板")
         }
         val (code, body) = get(URI(url), true)
@@ -154,7 +137,7 @@ object QuotaClient {
                 if (status == 200) JSONObject(json) else null
             }
             Adapter.SUB2 -> sub2(data)
-            Adapter.AUTO, Adapter.CODEX_USAGE, Adapter.CLAUDE_USAGE -> emptyList()
+            Adapter.AUTO, Adapter.CODEX_USAGE, Adapter.CLAUDE_USAGE, Adapter.GEMINI_USAGE -> emptyList()
         }
         if (metrics.isEmpty() || (adapter != Adapter.COPILOT && metrics.none { it.monitorable }) ||
             metrics.any { !it.value.isFinite() }) {
@@ -425,16 +408,14 @@ object QuotaClient {
         }
     }
 
-    private fun request(uri: URI, headers: Map<String, String>, body: String?,
-        paired: SSLSocketFactory? = null): Pair<Int, String> {
+    private fun request(uri: URI, headers: Map<String, String>, body: String?): Pair<Int, String> {
         try {
             val connection = uri.toURL().openConnection() as HttpsURLConnection
             try {
                 connection.instanceFollowRedirects = false
-                if (paired != null) connection.sslSocketFactory = paired
                 connection.requestMethod = if (body == null) "GET" else "POST"
                 connection.connectTimeout = TIMEOUT_MS
-                connection.readTimeout = if (paired == null) TIMEOUT_MS else 23_000
+                connection.readTimeout = TIMEOUT_MS
                 connection.useCaches = false
                 connection.setRequestProperty("Accept", "application/json")
                 connection.setRequestProperty("User-Agent", "YUNO-QUOTA/${BuildConfig.VERSION_NAME}")
