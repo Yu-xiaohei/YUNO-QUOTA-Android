@@ -78,7 +78,7 @@ internal class PhoneLogin : ViewModel() {
                 throw cancel
             } catch (e: Exception) {
                 if (pending?.rev == request.rev)
-                    failure = (e as? QueryException)?.hint ?: "本机授权未完成，请检查网络或重试"
+                    failure = (e as? QueryException)?.hint ?: "官网授权未完成，请检查网络后重试"
             } finally {
                 if (pending?.rev == request.rev) {
                     prompt = null

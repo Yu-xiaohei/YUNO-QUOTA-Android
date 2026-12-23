@@ -100,19 +100,32 @@ internal data class HistoryRow(
     }
 }
 
-// Input is ordered by source, metric, unit and sample time, so raw rows can stream from a cursor.
-internal fun Iterable<HistoryRow>.rollup(tier: Int, zone: ZoneId): List<HistoryRow> {
-    val result = mutableListOf<HistoryRow>()
-    for (row in this) {
+// Rows for a series are contiguous and ordered by time, in either direction.
+internal fun Iterable<HistoryRow>.rollup(tier: Int, zone: ZoneId): Sequence<HistoryRow> = sequence {
+    var previous: HistoryRow? = null
+    for (row in this@rollup) {
         val next = row.coarsen(tier, zone)
-        val previous = result.lastOrNull()
-        if (previous != null && previous.sameBucket(next)) {
-            result[result.lastIndex] = previous.combine(next)
+        previous = if (previous != null && previous.sameBucket(next)) {
+            previous.combine(next)
         } else {
-            result.add(next)
+            if (previous != null) yield(previous)
+            next
         }
     }
-    return result
+    if (previous != null) yield(previous)
+}
+
+internal data class HistoryPage(val rows: List<Bucket>, val hasOlder: Boolean, val newerOffset: Int)
+
+internal fun Iterable<HistoryRow>.page(tier: Int, zone: ZoneId, offset: Int): HistoryPage {
+    val size = when (tier) {
+        HOUR -> 24
+        DAY -> 30
+        MONTH -> 12
+        else -> error("未知的历史统计周期")
+    }
+    val rows = rollup(tier, zone).drop(offset).take(size + 1).map(HistoryRow::bucket).toList()
+    return HistoryPage(rows.take(size).asReversed(), rows.size > size, maxOf(0, offset - size))
 }
 
 private const val DB_NAME = "quota_history.db"
@@ -145,8 +158,7 @@ private fun Cursor.row() = HistoryRow(
     Bucket(getLong(4), getDouble(7), getDouble(8), getDouble(9), getDouble(10), getInt(11))
 )
 
-private fun Cursor.collect(tier: Int, zone: ZoneId) =
-    generateSequence { if (moveToNext()) row() else null }.asIterable().rollup(tier, zone)
+private fun Cursor.rows() = generateSequence { if (moveToNext()) row() else null }.asIterable()
 
 private inline fun <T> SQLiteDatabase.write(block: SQLiteDatabase.() -> T): T {
     beginTransaction()
@@ -192,7 +204,7 @@ object History {
         }
     }
 
-    fun load(context: Context, id: String, metric: Metric, period: String): List<Bucket> {
+    internal fun load(context: Context, id: String, metric: Metric, period: String, offset: Int = 0): HistoryPage {
         val tier = when (period) {
             "hour" -> HOUR
             "day" -> DAY
@@ -200,9 +212,9 @@ object History {
             else -> throw IllegalArgumentException("未知的历史统计周期")
         }
         return db(context).rawQuery(
-            "SELECT $COLUMNS FROM history WHERE source_id=? AND metric=? AND unit=? AND tier<=? ORDER BY first_at",
+            "SELECT $COLUMNS FROM history WHERE source_id=? AND metric=? AND unit=? AND tier<=? ORDER BY last_at DESC",
             arrayOf(id, metric.name, metric.unit, tier.toString())
-        ).use { it.collect(tier, ZoneId.systemDefault()).map(HistoryRow::bucket) }
+        ).use { it.rows().page(tier, ZoneId.systemDefault(), offset) }
     }
 
     fun delete(context: Context, id: String?, before: Long = Long.MAX_VALUE) {
@@ -237,7 +249,7 @@ object History {
                 val args = arrayOf(from.toString(), cutoff.toString())
                 val merged = rawQuery(
                     "SELECT $COLUMNS FROM history WHERE $filter ORDER BY source_id,metric,unit,first_at", args
-                ).use { it.collect(target, zone) }
+                ).use { it.rows().rollup(target, zone).toList() }
                 if (merged.isEmpty()) continue
                 // Only completed intervals move, so one source row cannot be counted by two tiers.
                 delete("history", filter, args)

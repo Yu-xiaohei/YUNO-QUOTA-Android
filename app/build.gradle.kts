@@ -10,8 +10,8 @@ android {
         applicationId = "io.yuno.quota"
         minSdk = 28
         targetSdk = 36
-        versionCode = 6
-        versionName = "1.0.1"
+        versionCode = 7
+        versionName = "1.1.0"
         testInstrumentationRunner = "io.yuno.quota.QuotaDeviceTests"
     }
     buildFeatures {
@@ -24,6 +24,11 @@ android {
     }
     sourceSets.getByName("main").jniLibs.srcDir(layout.buildDirectory.dir("generated/codex").get().asFile)
     buildTypes {
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
         create("preview") {
             isDebuggable = false
             signingConfig = signingConfigs.getByName("debug")

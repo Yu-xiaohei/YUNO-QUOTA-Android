@@ -4,6 +4,22 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class QuotaModelTest {
+    @Test fun notificationSettingsUseTheIslandPageName() {
+        assertEquals("通知与悬浮岛", Page.STATUS.title)
+    }
+
+    @Test fun compactReadingsOmitLabelsAndPreserveMagnitude() {
+        fun chip(value: Double, unit: String) = Metric("账户余额", value, unit).islandText()
+        assertEquals("13.85$", chip(13.85, "USD"))
+        assertEquals("¥123.46", chip(123.4567, "CNY"))
+        assertEquals("42%", chip(42.0, "%"))
+        assertEquals("0.00$", chip(0.0, "USD"))
+        assertEquals("1200", chip(1200.0, "剩余积分"))
+        assertEquals("-2.46$", chip(-2.46, "USD"))
+        assertEquals("1.2E8$", chip(123456789.0, "USD"))
+        assertEquals("¥1E-6", chip(0.000001, "CNY"))
+    }
+
     @Test fun persistedDashboardRetainsIndependentSettings() {
         val first = Source("one", "测试", "主账户", "https://example.org", Adapter.CUSTOM,
             path = "/balance", field = "data.amount", limits = mapOf("USD" to 1.5), pinned = true,

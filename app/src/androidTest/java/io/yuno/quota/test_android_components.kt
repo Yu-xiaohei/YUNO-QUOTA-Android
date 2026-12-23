@@ -53,7 +53,17 @@ class QuotaDeviceTests : Instrumentation() {
                 History.record(app, source)
                 History.record(app, source)
                 check(History.count(app, source.id) == 2L)
-                check(History.load(app, source.id, source.current!!, "hour").single().last == 42.0)
+                check(History.load(app, source.id, source.current!!, "hour").rows.single().last == 42.0)
+                for (i in 1..50) {
+                    History.record(app, source.copy(updated = source.updated + i * 3_600_000L,
+                        metrics = listOf(source.current!!.copy(value = i.toDouble()))))
+                }
+                val recent = History.load(app, source.id, source.current!!, "hour").rows
+                check(recent.size == 24 && recent.first().last == 27.0 && recent.last().last == 50.0) {
+                    "Expected only the latest 24 hourly buckets, got ${recent.size}"
+                }
+                val earliest = History.load(app, source.id, source.current!!, "hour", 48)
+                check(!earliest.hasOlder && earliest.rows.map { it.last } == listOf(42.0, 1.0, 2.0))
                 val status = status(app, dashboard, service = false)
                 check(status.extras.getCharSequence(Notification.EXTRA_TITLE).toString().startsWith("测试账户 | 5H 剩余42% | "))
                 check("7D 16%" in status.extras.getCharSequence(Notification.EXTRA_BIG_TEXT).toString())
@@ -84,7 +94,16 @@ class QuotaDeviceTests : Instrumentation() {
                     check(requested == manager.canPostPromotedNotifications())
                     check(!status.extras.getBoolean("android.requestPromotedOngoing"))
                     check(!status(app, session.copy(continuous = false), false).extras.getBoolean("android.requestPromotedOngoing"))
-                    if (requested) check(xiaomi.shortCriticalText == "42%")
+                    if (requested) {
+                        check(xiaomi.shortCriticalText == "42%")
+                        check(xiaomi.extras.getCharSequence(Notification.EXTRA_TITLE).toString() == "42%")
+                        check("测试账户" in xiaomi.extras.getCharSequence(Notification.EXTRA_TITLE_BIG).toString())
+                        val wallet = source.copy(metrics = listOf(Metric("余额", 123.4567, "CNY")))
+                        val balance = status(app, session.copy(sources = listOf(wallet)), service = true)
+                        check(balance.shortCriticalText == "¥123.46")
+                        check(balance.extras.getCharSequence(Notification.EXTRA_TITLE).toString() == "¥123.46")
+                        check("¥123.4567" in balance.extras.getCharSequence(Notification.EXTRA_BIG_TEXT).toString())
+                    }
                     val testId = 43781
                     try {
                         manager.notify(testId, xiaomi)

@@ -4,12 +4,12 @@
 
 | 相对文件名 | 类型及目的 |
 | --- | --- |
-| `test_quota_model.kt` | 账户归组、刷新边界、指标选择、序列化与错误状态 |
+| `test_quota_model.kt` | 账户归组、刷新边界、指标选择、悬浮岛短读数、序列化与错误状态 |
 | `test_quota_client.kt` | 模拟请求，覆盖域名和路径、权限失败、New API 账户与密钥区分、币种换算、MiMo、方舟只读请求签名及各适配器口径、空值和零值 |
 | `test_alert_policy.kt` | 低额恢复、账户静默范围、异常次数、断网与去重 |
-| `test_history_rollup.kt` | 时区、汇总、金额极值、导入行校验、不等间隔曲线命中与边界 |
+| `test_history_rollup.kt` | 时区、汇总、倒序分页和读取上限、金额极值、导入行校验、不等间隔曲线命中与边界 |
 | `test_usage_snapshot.kt` | Codex 与 Claude Code 只读额度、比例、积分、过期窗口、异常时间及旧文档授权迁移 |
-| `test_phone_usage.kt` | 手机授权来源限制、旧配对停用、手动记录不联网、双语百分比识别与歧义拒绝 |
+| `test_phone_usage.kt` | 官网授权来源限制、旧配对停用、手动记录不联网、双语百分比识别与歧义拒绝 |
 | `test_github_update.kt` | 正式版比较、资产选择、重定向目标、长度及 SHA-256 检查 |
 | `test_widget_selection.kt` | 单个及 2 至 6 个来源的选择范围、去重及进度换算 |
 

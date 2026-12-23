@@ -125,6 +125,8 @@ private fun query(context: Context, source: Source, online: Boolean): Reading? {
 object Monitoring {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val requests = Dispatchers.IO.limitedParallelism(3)
+    // Each background Codex query launches a native process. Avoid overlapping those processes.
+    private val codexRequests = requests.limitedParallelism(1)
     private val refreshing = MutableStateFlow(false)
     val busy: StateFlow<Boolean> = refreshing.asStateFlow()
     private val restricted = MutableStateFlow(false)
@@ -211,7 +213,7 @@ object Monitoring {
                 if (targets.isEmpty()) return@withContext
                 val online = context.online()
                 val readings = targets.map { source ->
-                    async(requests) {
+                    async(if (source.phoneCodex) codexRequests else requests) {
                         runInterruptible { query(context, source, online) }?.let { source.id to it }
                     }
                 }.awaitAll().filterNotNull().toMap()
@@ -307,7 +309,6 @@ internal fun status(context: Context, data: Dashboard, service: Boolean, hyper: 
     val main = data.main?.takeIf { it.configured(context) }
     val zone = ZoneId.systemDefault()
     val metric = main?.current?.takeIf { main.error.isBlank() }
-    val value = metric?.display()
     val open = Intent(context, MainActivity::class.java)
         .setAction("${context.packageName}.status")
         .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
@@ -330,8 +331,8 @@ internal fun status(context: Context, data: Dashboard, service: Boolean, hyper: 
         // Keep the main reading in the system title even on skins that strip body spans.
         val heading = "${main.readingLabel()} · ${main.title}"
         alert.setColorized(false).setStyle(Notification.BigTextStyle().setBigContentTitle(heading).bigText(details))
-        if (value != null) alert.applyLiveStatus(context, data, service, hyper, heading, value,
-            details.toString().replace("\n", " · "))
+        if (metric != null && data.island) alert.applyLiveStatus(context, data, service, hyper, heading,
+            metric.islandText(), details.toString().replace("\n", " · "))
     }
     if (service) {
         val stop = Intent(context, MonitorService::class.java).setAction(STOP)

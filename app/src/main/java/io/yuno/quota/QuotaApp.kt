@@ -28,7 +28,7 @@ import top.yukonga.miuix.kmp.basic.*
 internal enum class Page(val title: String) {
     HOME("于额"), DETAIL("账户详情"), HISTORY("用量历史"), ADD("添加服务商"),
     GATEWAY("添加第三方服务商"), FORM("查询配置"), SETTINGS("设置"), MONITOR("刷新与后台"),
-    INTERVAL("刷新间隔"), ALERTS("预警设置"), STATUS("通知与上岛"),
+    INTERVAL("刷新间隔"), ALERTS("预警设置"), STATUS("通知与悬浮岛"),
     ACCESS("后台权限"), DATA("数据管理"), KEYS("账户密钥"), PRIMARY("主监看"),
     INTERNATIONAL("国际服务商"), CHINA("中国服务商"), NEW_API("New API"),
     OFFICIAL_SITE("官方账户"), UPDATE("检查更新"), WELCOME("于额")

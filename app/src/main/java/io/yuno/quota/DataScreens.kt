@@ -98,25 +98,22 @@ internal fun HistoryScreen(source: Source) {
     var metricKey by rememberSaveable(source.id) { mutableStateOf(source.current?.key) }
     val metric = source.metrics.firstOrNull { it.key == metricKey } ?: source.metrics.firstOrNull()
     var offset by rememberSaveable(source.id, metric?.key, period) { mutableIntStateOf(0) }
-    var history by remember(source.id, metric?.key, period) { mutableStateOf<List<Bucket>?>(null) }
+    var history by remember(source.id, metric?.key, period, offset) { mutableStateOf<HistoryPage?>(null) }
     var failed by remember(source.id, metric?.key, period) { mutableStateOf(false) }
-    LaunchedEffect(source.id, source.updated, metric?.key, period) {
+    LaunchedEffect(source.id, source.updated, metric?.key, period, offset) {
         if (metric == null) return@LaunchedEffect
+        failed = false
         try {
             val unit = listOf("hour", "day", "month")[period]
-            history = withContext(Dispatchers.IO) { History.load(context, source.id, metric, unit) }
-            failed = false
+            val page = withContext(Dispatchers.IO) { History.load(context, source.id, metric, unit, offset) }
+            if (page.rows.isEmpty() && offset > 0) offset = 0 else history = page
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
             failed = true
         }
     }
-    val all = history.orEmpty()
-    val step = listOf(24, 30, 12)[period]
-    val end = if (offset in all.indices) all.size - offset else all.size
-    val start = maxOf(0, end - step)
-    val rows = all.subList(start, end)
+    val rows = history?.rows.orEmpty()
     val dates = remember(period) {
         DateTimeFormatter.ofPattern(listOf("MM/dd HH:mm", "yyyy/MM/dd", "yyyy/MM")[period])
             .withZone(ZoneId.systemDefault())
@@ -144,7 +141,7 @@ internal fun HistoryScreen(source: Source) {
                         val first = date(rows.first())
                         val last = date(rows.last())
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            PageArrow(true, start > 0) { offset = all.size - start }
+                            PageArrow(true, history?.hasOlder == true) { offset += rows.size }
                             Text(
                                 when {
                                     first == last -> first
@@ -154,7 +151,7 @@ internal fun HistoryScreen(source: Source) {
                                 },
                                 Modifier.weight(1f), fontSize = 13.sp, textAlign = TextAlign.Center
                             )
-                            PageArrow(false, end < all.size) { offset = maxOf(0, offset - step) }
+                            PageArrow(false, offset > 0) { offset = history?.newerOffset ?: 0 }
                         }
                         androidx.compose.runtime.key(period, metric.key, offset) { Trend(rows, metric, ::date) }
                     }

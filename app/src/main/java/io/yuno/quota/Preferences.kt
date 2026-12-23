@@ -209,7 +209,7 @@ internal fun Preferences(
                 Card(Modifier.fillMaxWidth()) {
                     MenuRow("刷新与后台", "${d.minutes} 分钟") { go(Page.MONITOR) }
                     MenuRow("预警设置") { go(Page.ALERTS) }
-                    MenuRow("通知与上岛") { go(Page.STATUS) }
+                    MenuRow(Page.STATUS.title) { go(Page.STATUS) }
                 }
                 SmallTitle("本机")
                 Card(Modifier.fillMaxWidth()) {
@@ -318,7 +318,7 @@ internal fun ProviderList(page: Page, open: (Route) -> Unit) {
             Page.INTERNATIONAL -> {
                 SmallTitle("官方账户")
                 Card(Modifier.fillMaxWidth()) {
-                    MenuRow("ChatGPT", "Codex · 手机授权") { form(Adapter.CODEX_USAGE) }
+                    MenuRow("ChatGPT", "Codex · 官网授权") { form(Adapter.CODEX_USAGE) }
                     MenuRow("Claude", "本机记录") { form(Adapter.CLAUDE_USAGE) }
                     MenuRow("Gemini", "本机记录 · AI Studio") { site(OfficialPlatform.GEMINI) }
                 }

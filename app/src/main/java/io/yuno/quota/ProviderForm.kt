@@ -431,7 +431,7 @@ private fun UsageForm(activity: MainActivity, adapter: Adapter, existing: Source
                 if (busy) login.cancel() else save()
             })
         if (codex && existing?.phoneCodex != true && !busy) TextButton(
-            text = if (manual) "切换手机授权" else "手动记录", modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+            text = if (manual) "切换至官网授权" else "手动记录", modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
             onClick = { manual = !manual; message = "" })
         if (manual) TextButton(text = "查看官方用量", modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
             onClick = {

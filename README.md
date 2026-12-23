@@ -9,8 +9,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Yu-xiaohei/YUNO-QUOTA-Android/releases/download/v1.0.1/YUNO-QUOTA-1.0.1.apk"><img src="assets/readme/download.svg" width="232" alt="下载于额 v1.0.1 APK"></a><br>
-  <sub><a href="https://github.com/Yu-xiaohei/YUNO-QUOTA-Android/releases/tag/v1.0.1">v1.0.1 发布说明</a>　·　Android 9 及以上　·　149 MB</sub>
+  <a href="https://github.com/Yu-xiaohei/YUNO-QUOTA-Android/releases/download/v1.1.0/YUNO-QUOTA-1.1.0.apk"><img src="assets/readme/download.svg" width="232" alt="下载于额 v1.1.0 APK"></a><br>
+  <sub><a href="https://github.com/Yu-xiaohei/YUNO-QUOTA-Android/releases/tag/v1.1.0">v1.1.0 发布说明</a>　·　Android 9 及以上　·　127.46 MB</sub>
 </p>
 
 <p align="center">
@@ -25,7 +25,7 @@
 
 ## 支持的平台
 
-在同一部手机上管理多家 AI 服务，无需电脑配对、同步文件或另装 Termux。**Codex 手机授权仍在测试，Claude 和 Gemini 仅支持手动记录。**
+在同一部手机上管理多家 AI 服务，无需电脑配对、同步文件或另装 Termux。**ChatGPT 官网授权已正式上线**，可在应用内查看 Codex 订阅额度。Claude 和 Gemini 仅支持手动记录。
 
 | 平台 | 能查什么 |
 | --- | --- |
@@ -36,7 +36,7 @@
 | 小米 MiMo | 普通 Key 查[账户余额](https://mimo.mi.com/docs/zh-CN/api/asset/balance-get)，套餐 Key 查 [Token Plan 剩余积分](https://mimo.mi.com/docs/zh-CN/api/asset/credits-get) |
 | [火山方舟](https://ark.volcengine.com/region:cn-beijing/docs/get-afp-usage-api.md) | 豆包个人 Agent Plan 的 5 小时、日、周、月额度。密钥对只需 `GetAFPUsage` 权限 |
 | [GitHub Copilot](https://docs.github.com/en/rest/billing/usage#get-billing-ai-credit-usage-report-for-a-user) | 用用户名和个人 Plan 只读令牌查本月**已用** AI Credits 和 Token |
-| [ChatGPT](#订阅账户) | ARM64 手机上可尝试授权查询 Codex 订阅额度，也可手动记录 |
+| [ChatGPT](#订阅账户) | 在 ARM64 手机上通过官网授权查询 Codex 订阅额度和重置时间，也可手动记录 |
 | [Claude、Gemini](#订阅账户) | 手动记录 5 小时、7 天剩余比例。Gemini 还可记录每日额度 |
 | [New API](#中转站与自定义接口) | 分别查询站点账户余额或单个密钥额度 |
 | Sub2API | 余额、套餐周期、今日及累计 Token、费用、请求数、RPM 和 TPM |
@@ -104,14 +104,14 @@
 
 ## 提醒与桌面
 
-选中 5 小时额度后，常驻通知会带上账户名、剩余比例和上次成功更新的时间，例如 `示例订阅 | 5H 剩余42% | 12:35`。
+悬浮岛收起时只显示主监看数值，例如 `13.85$` 或 `42%`。展开通知可查看账户、完整读数和更新时间。普通通知仍显示摘要，例如 `示例订阅 | 5H 剩余42% | 12:35`。
 
 - **刷新**　在 **设置 → 刷新与后台 → 刷新间隔** 选择 1、5、10、30 或 60 分钟，也可自定义 1 至 120 分钟。标准模式在前台按设定间隔刷新，后台任务至少间隔 15 分钟，系统可能继续延后。持续监控需手动开启，也受省电策略和系统时长限制。
 - **预警**　在 **设置 → 预警设置** 调整余额或额度阈值，也可以开启认证失败、服务不可用或断网提醒。独立阈值按密钥、账户、服务商、全局的顺序生效。低额通知可选「1 小时内不再提醒」或「今日不再提醒」，静默仅对该账户的低额提醒生效。
-- **上岛**　在 **设置 → 通知与上岛** 选择主监看账户，可手动开启上岛或跟随持续监控。允许通知后，可展开常驻通知查看其他额度和重置时间，点击进入详情。Android 16 及以上还需开启持续监控，读数有效时才会请求[系统实时通知](https://developer.android.com/develop/ui/views/notifications/live-update)。是否上岛由系统决定，未获提升时使用普通通知。Android 16 以下的小米设备依赖[超级岛](https://dev.mi.com/xiaomihyperos/documentation/detail?pId=2131)准入，尚未在 HyperOS 真机验证。
+- **悬浮岛**　在 **设置 → 通知与悬浮岛** 选择主监看账户，可手动开启上岛或跟随持续监控。Android 16 及以上还需开启持续监控，读数有效时才会请求[系统实时通知](https://developer.android.com/develop/ui/views/notifications/live-update)。是否上岛由系统决定，未获提升时使用普通通知。Android 16 以下的小米设备依赖[超级岛](https://dev.mi.com/xiaomihyperos/documentation/detail?pId=2131)准入，尚未在 HyperOS 真机验证。
 - **小组件**　「单个服务商」显示进度和重置时间，「额度概览」并排查看 2 至 6 个来源，「快捷工具」可刷新、切换主监看，也能控制持续监控和上岛。
 
-[预警设置截图](docs/screenshots/thresholds-light.png) · [通知与上岛截图](docs/screenshots/live-status-dark.png) · [深色总览](docs/screenshots/overview-dark.png)
+[预警设置截图](docs/screenshots/thresholds-light.png) · [通知与悬浮岛截图](docs/screenshots/live-status-dark.png) · [深色总览](docs/screenshots/overview-dark.png)
 
 ## 更新与数据安全
 
