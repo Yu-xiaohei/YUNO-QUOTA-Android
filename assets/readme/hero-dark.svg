@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="336" viewBox="0 0 1200 336" role="img" aria-labelledby="title desc">
+  <title id="title">于额 YUNO QUOTA</title>
+  <desc id="desc">Android 上的 API 余额与订阅额度工具。离线样例中，七次记录的余额从 21.40 美元降至 13.85 美元。</desc>
+  <defs>
+    <linearGradient id="area" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#629FFF" stop-opacity=".25"/>
+      <stop offset="1" stop-color="#629FFF" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="336" rx="32" fill="#161C25"/>
+  <g font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif">
+    <!-- Original 1024-unit mark by Yu_xiaohei, from brand/1000065283.svg. -->
+    <g id="mark" transform="translate(58 58) scale(.14453125)" fill="#FAF7EF">
+      <rect width="1024" height="1024" rx="224" fill="#292A2C"/>
+      <rect x="160" y="248" width="512" height="144" rx="36"/>
+      <rect x="720" y="248" width="144" height="144" rx="36" fill="#FFA502"/>
+      <rect x="256" y="440" width="512" height="144" rx="36"/>
+      <rect x="352" y="632" width="320" height="144" rx="36"/>
+    </g>
+    <g id="wordmark" fill="#FAF7EF">
+      <text x="234" y="140" font-weight="700" font-size="92">于额</text>
+      <text x="238" y="196" font-weight="650" font-size="38">YUNO QUOTA</text>
+      <text x="61" y="272" font-size="42" font-weight="500">API 余额与订阅额度</text>
+    </g>
+    <!-- Seven hourly USD readings from app/src/test/resources/test_backup_offline.json. -->
+    <g id="history">
+      <path d="M604 141H1128M604 217H1128" fill="none" stroke="#A7B6CA" stroke-opacity=".16" stroke-width="2" stroke-dasharray="5 8"/>
+      <path d="M604 66L690 92 776 110 862 156 948 160 1034 188 1120 217V264H604Z" fill="url(#area)"/>
+      <path d="M604 66L690 92 776 110 862 156 948 160 1034 188 1120 217" fill="none" stroke="#629FFF" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+      <g fill="#161C25" stroke="#629FFF" stroke-width="5">
+        <circle cx="604" cy="66" r="10"/>
+        <circle cx="690" cy="92" r="7"/>
+        <circle cx="776" cy="110" r="7"/>
+        <circle cx="862" cy="156" r="7"/>
+        <circle cx="948" cy="160" r="7"/>
+        <circle cx="1034" cy="188" r="7"/>
+      </g>
+      <rect x="1102" y="199" width="36" height="36" rx="10" fill="#FFA502" stroke="#161C25" stroke-width="6"/>
+      <text x="1130" y="105" fill="#FAF7EF" text-anchor="end" font-size="62" font-weight="650">$13.85</text>
+      <g fill="#A7B6CA" font-size="29" font-weight="500">
+        <text x="602" y="278">11:00</text>
+        <text x="862" y="278" text-anchor="middle">示例余额 · USD</text>
+        <text x="1130" y="278" text-anchor="end">17:00</text>
+      </g>
+    </g>
+  </g>
+</svg>

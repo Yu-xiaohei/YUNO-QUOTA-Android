@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="258" height="52" viewBox="0 0 258 52" role="img" aria-labelledby="title desc">
+  <title id="title">下载 Android 安装包</title>
+  <desc id="desc">从于额的 GitHub Releases 下载已签名的 APK。</desc>
+  <rect width="258" height="52" rx="26" fill="#1463D9"/>
+  <path d="M35 14v16m-7-7 7 7 7-7M24 31v3a3 3 0 0 0 3 3h16a3 3 0 0 0 3-3v-3" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="146" y="33" fill="#fff" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif" font-weight="600" font-size="19">下载 Android 安装包</text>
+</svg>
