@@ -9,8 +9,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Yu-xiaohei/YUNO-QUOTA-Android/releases/download/v1.1.0/YUNO-QUOTA-1.1.0.apk"><img src="assets/readme/download.svg" width="232" alt="下载于额 v1.1.0 APK"></a><br>
-  <sub><a href="https://github.com/Yu-xiaohei/YUNO-QUOTA-Android/releases/tag/v1.1.0">v1.1.0 发布说明</a>　·　Android 9 及以上　·　127.46 MB</sub>
+  <a href="https://github.com/Yu-xiaohei/YUNO-QUOTA-Android/releases/download/v1.1.1/YUNO-QUOTA-1.1.1.apk"><img src="assets/readme/download.svg" width="232" alt="下载于额 v1.1.1 APK"></a><br>
+  <sub><a href="https://github.com/Yu-xiaohei/YUNO-QUOTA-Android/releases/tag/v1.1.1">v1.1.1 发布说明</a>　·　Android 9 及以上　·　约 127 MB</sub>
 </p>
 
 <p align="center">
@@ -31,6 +31,7 @@
 | --- | --- |
 | [DeepSeek](https://api-docs.deepseek.com/zh-cn/api/get-user-balance) | 用 API Key 查询余额，人民币与美元分开显示 |
 | [Kimi](https://platform.kimi.com/docs/api/balance) | 用国内站 API Key 查询可用余额、现金和代金券 |
+| [雨云](https://www.rainyun.com/docs/platform/expense/raindrop) | 使用新版账户 API 密钥查看模型广场和云应用共用的雨点余额 |
 | [MiniMax](https://platform.minimaxi.com/docs/m-plan/usage-rules) | 用国内站订阅 Key 查 5 小时、7 天剩余比例和重置时间 |
 | [智谱 GLM](https://github.com/zai-org/zai-coding-plugins/tree/main/plugins/glm-plan-usage) | Coding Plan 的 5 小时、7 天和 MCP 月度额度 |
 | 小米 MiMo | 普通 Key 查[账户余额](https://mimo.mi.com/docs/zh-CN/api/asset/balance-get)，套餐 Key 查 [Token Plan 剩余积分](https://mimo.mi.com/docs/zh-CN/api/asset/credits-get) |
@@ -64,6 +65,12 @@
 
 </details>
 
+### 雨云雨点
+
+进入 **＋ → 中国服务商 → 雨云**，填写[雨云新版账户 API 密钥](https://www.rainyun.com/docs/platform/account/api-key)，仅需 `rca:credit:read` 读取权限。模型广场的 AI 密钥不能用于查询账户雨点。
+
+也可沿用自定义查询：服务地址 `https://api.v2.rainyun.com`，相对路径 `/product/rca/raindrop/`，字段 `data`，单位 `雨点`，换算除数 `1`。于额会在请求前为这个接口补齐末尾的 `/`。[雨云接口定义](https://api.rainyun.com/openapi.json)
+
 ### 中转站与自定义接口
 
 点 **＋ → 添加第三方服务商 → 自动识别**，填写站点的 HTTPS 地址和 API Key。对于未知站点，于额先查 Sub2API，接口缺失或返回 HTML 时再试 New API。认证失败时会停止尝试。
@@ -84,7 +91,7 @@
 - Sub2API 使用 `/v1/usage`，按站点提供的数据展示账户、密钥或套餐用量。
 - 对其他服务，进入 **＋ → 自定义接口查询**。例如同站 `/balance` 返回 `{"data":{"balance":1385}}` 且金额以美分计，字段填 `data.balance`，单位填 `USD`，换算除数填 `100`，得到 `$13.85`。
 
-自定义查询支持 HTTPS、Bearer 凭据和单个数值字段。数组可用数字索引，如 `data.accounts.0.balance`。仅允许同站相对路径，不执行脚本，也不跟随重定向。
+自定义查询支持 HTTPS、Bearer 凭据和单个数值字段。数组可用数字索引，如 `data.accounts.0.balance`。同站相对路径可以保留末尾的单个 `/`，如 `/balance/`。不执行脚本，也不跟随重定向。
 
 </details>
 

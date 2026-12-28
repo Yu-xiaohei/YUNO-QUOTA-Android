@@ -20,6 +20,7 @@ class QueryException(val issue: Issue, val hint: String) : Exception(hint)
 object QuotaClient {
     private const val MAX_BYTES = 1024 * 1024
     private const val TIMEOUT_MS = 8_000
+    private const val RAIN_BALANCE = "/product/rca/raindrop/"
     private val segment = Regex("[A-Za-z0-9_~.-]+")
     private val githubLogin = Regex("[a-zA-Z0-9]+(?:-[a-zA-Z0-9]+)*")
 
@@ -55,7 +56,8 @@ object QuotaClient {
             if (id.toLongOrNull()?.takeIf { it > 0 }?.toString() != id) return "请填写有效的数字用户 ID"
         }
         if (source.adapter == Adapter.CUSTOM) {
-            if (!validPath(source.path.trim().removePrefix("/"))) return "请填写同站相对路径，例如 /balance"
+            val relative = source.path.trim().removePrefix("/").removeSuffix("/")
+            if (!validPath(relative)) return "请填写同站相对路径，例如 /balance 或 /balance/"
             if (source.field.isBlank() || source.field.trim().split('.').any { it.isBlank() }) {
                 return "请填写有效的字段路径，例如 data.balance"
             }
@@ -97,6 +99,7 @@ object QuotaClient {
         val url = when (adapter) {
             Adapter.DEEPSEEK -> "$root/user/balance"
             Adapter.KIMI -> "$root/v1/users/me/balance"
+            Adapter.RAINYUN -> "$root$RAIN_BALANCE"
             Adapter.MINIMAX -> "$root/backend/account/token_plan/remains_percent"
             Adapter.GLM -> "$root/api/monitor/usage/quota/limit"
             Adapter.COPILOT -> "$root/users/${source.account}/settings/billing/ai_credit/usage"
@@ -110,22 +113,33 @@ object QuotaClient {
             Adapter.CODEX_USAGE, Adapter.CLAUDE_USAGE, Adapter.GEMINI_USAGE -> fail("请使用手机订阅入口")
             Adapter.AUTO -> fail("请选择适配模板")
         }
-        val (code, body) = get(URI(url), true)
+        val endpoint = URI(url)
+        // Normalize only the documented Rainyun route, before sending a credential.
+        val rainBalance = endpoint.host.equals(Adapter.RAINYUN.host, true) &&
+            (endpoint.port == -1 || endpoint.port == 443) &&
+            endpoint.rawPath.removeSuffix("/") == RAIN_BALANCE.removeSuffix("/")
+        val target = if (rainBalance && !url.endsWith('/')) URI("$url/") else endpoint
+        val (code, body) = get(target, true)
         val data = try { JSONObject(body) } catch (_: JSONException) { null }
         // A site can return its HTML homepage for a missing API. Never retry a rejected credential.
         if (auto && adapter == Adapter.SUB2 && (code == 404 || code == 405 ||
                 (code == 200 && data == null && body.trimStart().startsWith("<")))) {
             return load(source.copy(adapter = Adapter.NEW_API), get)
         }
+        if (rainBalance && (code == 401 || code == 403 || (code == 200 && data?.optInt("code") == 30002))) {
+            fail("请检查雨云新版账户 API 密钥和雨点读取权限（rca:credit:read）", Issue.AUTH)
+        }
         checkStatus(code, data)
         if (adapter == Adapter.NEW_API_USER && data?.opt("success") == false) {
             fail("账户查询被拒绝，请核对用户 ID、用户访问令牌及查询权限", Issue.AUTH)
         }
         if (data == null || data.opt("success") == false) fail("查询未成功，请检查模板和查询权限")
+        if (rainBalance && data.amount("code") != 200.0) fail("雨云未确认查询成功，请检查雨点账户")
         val metrics = when (adapter) {
             Adapter.CUSTOM -> custom(source, data)
             Adapter.DEEPSEEK -> deepSeek(data)
             Adapter.KIMI -> kimi(data)
+            Adapter.RAINYUN -> listOf(Metric("余额", data.amount("data") ?: fail("未收到有效的雨点余额"), "雨点"))
             Adapter.MINIMAX -> miniMax(data)
             Adapter.GLM -> glm(data)
             Adapter.COPILOT -> copilot(source.account, data)

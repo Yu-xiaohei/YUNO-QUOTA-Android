@@ -105,6 +105,7 @@ private fun KeyForm(
         Adapter.MIMO_PLAN -> "套餐专用 Key（tp-）"
         Adapter.MIMO -> "普通 API Key（sk-）"
         Adapter.COPILOT -> "个人访问令牌"
+        Adapter.RAINYUN -> "雨云新版账户 API 密钥"
         Adapter.NEW_API_USER -> "用户访问令牌"
         Adapter.ARK -> "Secret Access Key"
         else -> "API Key"
@@ -123,7 +124,7 @@ private fun KeyForm(
     val note = remember { TextFieldState(if (sameGroup) "" else existing?.keyName.orEmpty()) }
     val path = remember { TextFieldState(existing?.path.orEmpty()) }
     val field = remember { TextFieldState(existing?.field.orEmpty()) }
-    val unit = remember { TextFieldState(existing?.unit ?: "USD") }
+    val unit = remember { TextFieldState(existing?.unit ?: if (template == Adapter.RAINYUN) "雨点" else "USD") }
     val divisor = remember {
         TextFieldState(existing?.divisor?.toBigDecimal()?.stripTrailingZeros()?.toPlainString() ?: "1")
     }
@@ -247,6 +248,10 @@ private fun KeyForm(
         }
         RollingValue(section) { SmallTitle(it) }
         FormSection {
+            if (template == Adapter.RAINYUN) {
+                Text("仅需雨点读取权限（rca:credit:read）。模型广场的 AI 密钥不能查询账户余额。",
+                    fontSize = 13.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+            }
             AnimatedVisibility(userMode) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("请使用站点个人设置中的用户访问令牌，不是模型 API Key。仅向信任的站点提交。",

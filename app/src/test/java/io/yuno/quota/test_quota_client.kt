@@ -27,7 +27,8 @@ class QuotaClientTest {
         ).forEach { base -> assertNotNull(base, QuotaClient.validate(site.copy(base = base))) }
         listOf(
             "", "/", "//other.invalid/path", "https://other.invalid", "../bill", "/b/./a", "x\\y",
-            "bill?key=value", "%2e%2e/bill", "/%2Fother.invalid", "bill#data"
+            "bill?key=value", "%2e%2e/bill", "/%2Fother.invalid", "bill#data",
+            "//", "/balance//", "a//b/", "/a/../", "/./", "//other.invalid/path/", "/%2e%2e/"
         ).forEach { path -> assertNotNull(path, QuotaClient.validate(custom.copy(path = path))) }
         for (adapter in Adapter.entries.filter { it.host != null }) {
             assertNotNull(QuotaClient.validate(site.copy(adapter = adapter)))
@@ -49,6 +50,81 @@ class QuotaClientTest {
             200 to """{"data":{"items":[{"balance":"1385"}]}}"""
         }
         assertEquals(listOf(Metric("余额", 13.85, "CNY")), result)
+    }
+
+    @Test fun customKeepsOneFinalSlashAndDoesNotFollowRedirects() {
+        for (path in listOf("/balance/", "balance/")) {
+            val source = custom.copy(path = path)
+            var calls = 0
+            val error = assertThrows(QueryException::class.java) {
+                QuotaClient.load(source) { uri, authorized ->
+                    calls++
+                    assertEquals("https://example.invalid/gateway/v1/balance/", uri.toString())
+                    assertTrue(authorized)
+                    302 to ""
+                }
+            }
+            assertEquals(1, calls)
+            assertEquals(Issue.QUERY, error.issue)
+        }
+    }
+
+    private val rain = site.copy(base = "https://api.v2.rainyun.com/")
+
+    @Test fun rainBalanceUsesTheCanonicalEndpointAndPointsRatherThanCash() {
+        assertEquals(Adapter.RAINYUN, Adapter.AUTO.resolve("api.v2.rainyun.com"))
+        val result = QuotaClient.load(rain) { uri, authorized ->
+            assertEquals("https://api.v2.rainyun.com/product/rca/raindrop/", uri.toString())
+            assertTrue(authorized)
+            200 to """{"code":200,"data":12.3456}"""
+        }
+        assertEquals(listOf(Metric("余额", 12.3456, "雨点")), result)
+        assertEquals(mapOf("Authorization" to "Bearer example"), QuotaClient.headers(rain, "example", true))
+        val explicit = rain.copy(adapter = Adapter.RAINYUN)
+        assertEquals(result, QuotaClient.load(explicit) { uri, _ ->
+            assertEquals("https://api.v2.rainyun.com/product/rca/raindrop/", uri.toString())
+            200 to """{"code":200,"data":12.3456}"""
+        })
+    }
+
+    @Test fun rainCustomPathAcceptsEitherSpellingAndKeepsTheMapping() {
+        val path = "/product/rca/raindrop"
+        for (suffix in listOf("", "/")) {
+            for ((base, relative) in listOf(rain.base to path, rain.base + "product/rca/" to "raindrop")) {
+                val source = custom.copy(base = base, path = relative + suffix, field = "data", unit = "雨点", divisor = 1.0)
+                val result = QuotaClient.load(source) { uri, _ ->
+                    assertEquals("$path/", uri.rawPath)
+                    200 to """{"code":200,"data":0}"""
+                }
+                assertEquals(listOf(Metric("余额", 0.0, "雨点")), result)
+            }
+        }
+        QuotaClient.load(custom.copy(base = "https://api.v2.rainyun.com.example.invalid", path = path, field = "data")) { uri, _ ->
+            assertEquals(path, uri.rawPath)
+            200 to """{"data":22}"""
+        }
+    }
+
+    @Test fun rainErrorsNeverBecomeZeroOrTriggerASecondRequest() {
+        val manual = rain.copy(adapter = Adapter.CUSTOM, path = "product/rca/raindrop", field = "data", unit = "雨点")
+        for (source in listOf(rain, rain.copy(adapter = Adapter.RAINYUN), manual)) {
+            for ((status, body) in listOf(200 to """{"code":30002,"data":0}""", 200 to """{"code":200,"data":null}""",
+                200 to """{"code":200,"data":"NaN"}""", 403 to "private-marker", 302 to "", 404 to "")) {
+                var calls = 0
+                val error = assertThrows(QueryException::class.java) {
+                    QuotaClient.load(source) { _, _ ->
+                        calls++
+                        status to body
+                    }
+                }
+                assertEquals(1, calls)
+                assertFalse(error.hint.contains("private-marker"))
+                if (status == 403) {
+                    assertEquals(Issue.AUTH, error.issue)
+                    assertTrue(error.hint.contains("rca:credit:read"))
+                }
+            }
+        }
     }
 
     @Test fun invalidOrFailedResponsesNeverBecomeZeroBalance() {

@@ -332,6 +332,7 @@ internal fun ProviderList(page: Page, open: (Route) -> Unit) {
                 Card(Modifier.fillMaxWidth()) {
                     MenuRow("DeepSeek", "账户余额") { form(Adapter.DEEPSEEK) }
                     MenuRow("Kimi", "可用余额") { form(Adapter.KIMI) }
+                    MenuRow("雨云", "雨点余额") { form(Adapter.RAINYUN) }
                 }
                 SmallTitle("订阅与套餐")
                 Card(Modifier.fillMaxWidth().arrive(45)) {

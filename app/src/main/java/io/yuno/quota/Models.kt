@@ -11,6 +11,7 @@ enum class Adapter(val label: String, val host: String? = null) {
     MIMO("小米 MiMo", "api.xiaomimimo.com"),
     MIMO_PLAN("MiMo Token Plan", "token-plan-cn.xiaomimimo.com"),
     DEEPSEEK("DeepSeek", "api.deepseek.com"), KIMI("Kimi", "api.moonshot.cn"),
+    RAINYUN("雨云", "api.v2.rainyun.com"),
     MINIMAX("MiniMax", "api.minimax.cn"), GLM("智谱 GLM", "open.bigmodel.cn"),
     COPILOT("GitHub Copilot", "api.github.com"),
     CODEX_USAGE("ChatGPT · Codex"), CLAUDE_USAGE("Claude Code"), GEMINI_USAGE("Gemini");
